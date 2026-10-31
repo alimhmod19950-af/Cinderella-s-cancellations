@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إدارة إلغاءات طلبات المطعم والفروع</title>
+<meta name="theme-color" content="#111215">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="إلغاءات سندريلا">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+  :root {
+    --bg: #141518; --card: #1a1b1f; --line: #1f3556; --field: #17181c;
+    --text: #eceef2; --muted: #8d929c; --red: #f43f5e; --btn: #b5173a; --green: #34d399;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: Tajawal, Tahoma, Arial, sans-serif; font-size: 15px; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 0 16px 24px; }
+
+  /* الرأس */
+  header { background: #111215; border-bottom: 1px solid #202228; padding: 18px 0 16px; }
+  .head { display: flex; align-items: center; gap: 14px; }
+  .logo { width: 48px; height: 48px; border-radius: 12px; background: #4a1020; color: #fb7185; display: grid; place-items: center; font-size: 1.3rem; flex: none; }
+  .head h1 { margin: 0; font-size: 1.35rem; font-weight: 800; }
+  .head p { margin: 2px 0 0; color: var(--red); font-size: .85rem; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .btn { border: 1px solid transparent; border-radius: 10px; padding: 9px 14px; font: inherit; font-weight: 700; cursor: pointer; color: var(--text); display: inline-flex; align-items: center; gap: 8px; }
+  .btn.green { background: #0f7a4d; color: #fff; }
+  .btn.dark { background: #1b1c20; border-color: #2a2c33; }
+  .btn.trash { background: #4a1020; border-color: #7f1d3a; color: #fb7185; }
+
+  /* الإحصائيات */
+  .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin: 18px 0; }
+  @media (min-width: 800px) { .stats { grid-template-columns: repeat(4, 1fr); } }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .stat .lbl { color: var(--muted); font-size: .8rem; font-weight: 700; }
+  .stat .val { font-size: 1.4rem; font-weight: 800; margin: 3px 0; }
+  .stat .sub { color: var(--muted); font-size: .75rem; }
+  .ico { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; font-size: 1.2rem; flex: none; }
+
+  /* اللوحات */
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; margin-bottom: 18px; }
+  .p-head { display: flex; align-items: center; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid #26282e; margin-bottom: 16px; }
+  .p-head h2 { margin: 0; font-size: 1.05rem; font-weight: 800; }
+  .p-head small { color: var(--muted); font-size: .78rem; }
+  .p-head.between { justify-content: space-between; }
+
+  /* النموذج */
+  .grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  @media (min-width: 700px) { .grid { grid-template-columns: 1fr 1fr; } }
+  .full { grid-column: 1 / -1; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  label { display: block; font-size: .82rem; font-weight: 700; color: #c3c6cd; margin-bottom: 6px; }
+  label b { color: var(--red); }
+  input, select, textarea { width: 100%; background: var(--field); border: 1px solid var(--line); border-radius: 10px; color: var(--text); padding: 11px 12px; font: inherit; color-scheme: dark; }
+  input::placeholder, textarea::placeholder { color: #6b7078; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: #3b82f6; }
+  textarea { resize: vertical; min-height: 64px; }
+  .save { width: 100%; background: var(--btn); color: #fff; border: 0; border-radius: 12px; padding: 13px; font: inherit; font-weight: 800; font-size: 1rem; cursor: pointer; }
+  .save:hover { background: #c81c44; }
+
+  /* التصفية */
+  .filter-top { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .search { position: relative; flex: 1; min-width: 220px; }
+  .search i { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+  .search input { padding-right: 40px; }
+  .chips { display: flex; gap: 6px; }
+  .chip { border: 0; border-radius: 20px; padding: 8px 16px; font: inherit; font-weight: 700; cursor: pointer; background: #25272c; color: #a1a5ae; }
+  .chip.active { background: var(--btn); color: #fff; }
+  .filter-sel { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; border-top: 1px solid #26282e; padding-top: 12px; }
+
+  /* السجل */
+  .badge { background: #4a0d1a; color: #fb7185; border-radius: 20px; padding: 3px 12px; font-size: .8rem; font-weight: 700; }
+  .rec { background: var(--field); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .rec-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .ord { color: var(--red); font-weight: 800; font-size: 1.05rem; }
+  .tag { background: #26282e; border-radius: 8px; padding: 4px 10px; font-size: .82rem; font-weight: 700; color: #d6d8de; }
+  .phone { margin-inline-start: auto; border: 1px solid #33363d; border-radius: 8px; padding: 4px 10px; font-family: Consolas, monospace; font-weight: 700; direction: ltr; }
+  .reason { margin: 10px 0 8px; font-size: .88rem; }
+  .reason span { color: var(--red); }
+  .note { color: var(--muted); font-size: .8rem; margin-bottom: 8px; }
+  .rec-foot { display: flex; align-items: center; gap: 16px; border-top: 1px solid #26282e; padding-top: 10px; color: #a1a5ae; font-size: .82rem; }
+  .rec-foot .acts { margin-inline-start: auto; display: flex; gap: 14px; }
+  .act { background: none; border: 0; font: inherit; font-weight: 700; cursor: pointer; display: inline-flex; gap: 5px; align-items: center; }
+  .act.copy { color: var(--green); }
+  .act.del { color: var(--red); }
+  .empty { text-align: center; color: var(--muted); padding: 24px; }
+
+  .gate { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 20; align-items: center; justify-content: center; padding: 16px; }
+  .gate.open { display: flex; }
+  .gate-box { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 24px; width: 100%; max-width: 340px; text-align: center; }
+  .gate-ico { width: 52px; height: 52px; margin: 0 auto 10px; border-radius: 14px; background: #4a1020; color: #fb7185; display: grid; place-items: center; font-size: 1.3rem; }
+  .gate-box h3 { margin: 0 0 4px; }
+  .gate-box p { margin: 0 0 14px; color: var(--muted); font-size: .85rem; }
+  .gate-box input { text-align: center; letter-spacing: 8px; font-size: 1.3rem; }
+  .gate-err { color: var(--red); font-size: .82rem; min-height: 20px; margin: 8px 0; }
+  .gate-btns { display: flex; gap: 8px; }
+  .gate-btns .save { width: auto; flex: 1; }
+  .gate-btns .btn { justify-content: center; }
+  footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 16px; border-top: 1px solid #202228; }
+  .sync { align-self: center; font-size: .8rem; font-weight: 700; padding: 7px 12px; border-radius: 20px; background: #1b1c20; border: 1px solid #2a2c33; color: #c3c6cd; }
+  .toast { display: none; position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #0f7a4d; color: #fff; padding: 10px 20px; border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.5); z-index: 10; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap" style="padding-bottom:0">
+    <div class="head">
+      <div class="logo"><i class="fa-solid fa-store"></i></div>
+      <div>
+        <h1>إدارة إلغاءات طلبات المطعم والفروع</h1>
+        <p>نظام متابعة وتدقيق الإلغاءات اليومية للموظفين</p>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn green" onclick="adminGate(exportToday)"><i class="fa-solid fa-file-excel"></i> تصدير إلغاءات اليوم (Excel)</button>
+      <button class="btn dark" onclick="adminGate(exportAll)"><i class="fa-solid fa-file-csv"></i> تصدير كل البيانات</button>
+      <button class="btn trash" onclick="adminGate(clearAll)" title="حذف كل البيانات"><i class="fa-solid fa-trash-can"></i></button>
+      <button class="btn dark" id="installBtn" onclick="installApp()" style="display:none"><i class="fa-solid fa-download"></i> تثبيت التطبيق</button>
+      <span class="sync" id="syncStatus">⏳ جارٍ الاتصال بالسيرفر...</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- الإحصائيات -->
+  <div class="stats">
+    <div class="stat">
+      <div><div class="lbl">إلغاءات اليوم الحالي</div><div class="val" id="sToday">0</div><div class="sub" id="sTodayDate"></div></div>
+      <div class="ico" style="background:#4a0d1a;color:#fb7185"><i class="fa-solid fa-calendar-day"></i></div>
+    </div>
+    <div class="stat">
+      <div><div class="lbl">أبرز سبب إلغاء اليوم</div><div class="val" id="sReason" style="font-size:1.1rem">—</div><div class="sub">الأكثر تكراراً</div></div>
+      <div class="ico" style="background:#3a2f0a;color:#fb923c"><i class="fa-solid fa-triangle-exclamation"></i></div>
+    </div>
+    <div class="stat">
+      <div><div class="lbl">أكثر فرع فيه إلغاء اليوم</div><div class="val" id="sBranch" style="font-size:1.1rem">—</div><div class="sub">يحتاج تدقيق إداري</div></div>
+      <div class="ico" style="background:#25133f;color:#a78bfa"><i class="fa-solid fa-building-circle-exclamation"></i></div>
+    </div>
+    <div class="stat">
+      <div><div class="lbl">إجمالي السجلات المخزنة</div><div class="val" id="sTotal" style="color:#3b82f6">0</div><div class="sub">كل الأوقات</div></div>
+      <div class="ico" style="background:#202226;color:#3b82f6"><i class="fa-solid fa-database"></i></div>
+    </div>
+  </div>
+
+  <!-- نموذج الإضافة -->
+  <div class="panel">
+    <div class="p-head">
+      <div class="ico" style="background:#4a0d1a;color:#fb7185"><i class="fa-solid fa-plus"></i></div>
+      <div><h2>إضافة طلب ملغى جديد</h2><small>تعبئة بيانات الإلغاء والوقت</small></div>
+    </div>
+    <form id="addForm">
+      <div class="grid">
+        <div class="full"><label>رقم الطلب <b>*</b></label><input id="orderNo" placeholder="مثال: 1042" required></div>
+        <div class="full"><label>رقم الزبون <b>*</b></label><input id="phone" placeholder="مثال: 07701234567" required></div>
+        <div><label>اسم الفرع <b>*</b></label><select id="branch" required></select></div>
+        <div><label>سبب إلغاء الطلب <b>*</b></label><select id="reason" required></select></div>
+        <div class="full row2">
+          <div><label>تاريخ الإلغاء</label><input id="cDate" type="date" required></div>
+          <div><label>وقت الموظف</label><input id="cTime" type="time" step="1" required></div>
+        </div>
+        <div class="full"><label>ملاحظات إضافية (اختياري)</label><textarea id="notes" placeholder="ملاحظات الموظف..."></textarea></div>
+        <div class="full"><button class="save" type="submit"><i class="fa-solid fa-floppy-disk"></i> حفظ الإلغاء</button></div>
+      </div>
+    </form>
+  </div>
+
+  <!-- التصفية -->
+  <div class="panel">
+    <div class="filter-top">
+      <div class="search"><i class="fa-solid fa-magnifying-glass"></i><input id="search" placeholder="بحث بالرقم، الزبون، السبب..."></div>
+      <div class="chips">
+        <button class="chip active" id="chipToday" onclick="setMode('today')">إلغاءات اليوم فقط</button>
+        <button class="chip" id="chipAll" onclick="setMode('all')">عرض الكل</button>
+      </div>
+    </div>
+    <div class="filter-sel">
+      <select id="fBranch"></select>
+      <select id="fReason"></select>
+    </div>
+  </div>
+
+  <!-- السجل -->
+  <div class="panel">
+    <div class="p-head between">
+      <h2><i class="fa-solid fa-list-check" style="color:var(--red)"></i> سجل الطلبات الملغاة المعروضة</h2>
+      <span class="badge" id="count">0 طلبات</span>
+    </div>
+    <div id="list"></div>
+  </div>
+</div>
+
+<footer>نظام إدارة وتدقيق إلغاءات فروع المطعم © 2026 - مفتاح التصدير لـ Excel</footer>
+<div id="gate" class="gate">
+  <div class="gate-box">
+    <div class="gate-ico"><i class="fa-solid fa-lock"></i></div>
+    <h3>صلاحية المدير</h3>
+    <p>أدخل رمز المدير للمتابعة</p>
+    <input id="gateCode" type="password" inputmode="numeric" maxlength="8" placeholder="••••" autocomplete="off">
+    <div id="gateErr" class="gate-err"></div>
+    <div class="gate-btns">
+      <button class="save" onclick="gateOk()">تأكيد</button>
+      <button class="btn dark" onclick="gateClose()">إلغاء</button>
+    </div>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script>
+  const KEY = "restaurant_cancellations";
+  const $ = id => document.getElementById(id);
+  const p2 = n => String(n).padStart(2, "0");
+  const dayKey = d => { const x = new Date(d); return x.getFullYear() + "-" + p2(x.getMonth() + 1) + "-" + p2(x.getDate()); };
+  const timeKey = d => { const x = new Date(d); return p2(x.getHours()) + ":" + p2(x.getMinutes()) + ":" + p2(x.getSeconds()); };
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+  const BRANCHES = ["فرع البنوك","فرع الشعب","فرع الغدير","فرع الحرية","فرع غزالية","فرع البعيثة","فرع البياع","فرع المدائن","فرع حي العامل","فرع حي الجهاد","فرع بسماية","فرع الدورة","فرع الأعظمية"];
+  const REASONS = ["استلام من الفرع","السعر","الفرع مغلق","أخرى","تأخير","تحويل","تعذر الاتصال","تعذر الاستلام","تعذر التوصيل","تعذر الوصول","تغيير رأي العميل","خارج نطاق التوصيل","خطأ إداري أو تقني","صنف غير متوفر","طلب مكرر","طلب من مكان آخر","عنوان خاطئ","غير معروف","مشكلة بالطلب","مشكلة الدفع"];
+
+  // تعبئة القوائم
+  const fill = (id, first, list) => { $(id).innerHTML = `<option value="">${first}</option>` + list.map(x => `<option>${x}</option>`).join(""); };
+  fill("branch", "-- اختر الفرع --", BRANCHES);
+  fill("reason", "-- اختر سبب الإلغاء --", REASONS);
+  fill("fBranch", "جميع الفروع", BRANCHES);
+  fill("fReason", "جميع أسباب الإلغاء", REASONS);
+
+  // ---- التخزين: السحابة (Firebase) + نسخة محلية احتياطية ----
+  const PKEY = "restaurant_cancellations_pending";      // سجلات بانتظار الرفع
+  const LKEY = "restaurant_cancellations_legacy_done";  // هل رُحّلت بيانات ما قبل السحابة؟
+  const readJson = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const norm = r => ({
+    id: String(r.id != null ? r.id : newId()),
+    orderNo: String(r.orderNo || r.name || ""),
+    phone: String(r.phone || ""),
+    branch: String(r.branch || ""),
+    reason: String(r.reason || ""),
+    date: r.date || (r.cancelledAt ? dayKey(r.cancelledAt) : dayKey(new Date())),
+    time: r.time || (r.cancelledAt ? timeKey(r.cancelledAt) : "00:00:00"),
+    notes: String(r.notes || "")
+  });
+  let items = readJson(KEY, []).map(norm);
+  let pending = readJson(PKEY, []).map(norm);
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(items)); } catch (e) {} };
+  const savePending = () => { try { localStorage.setItem(PKEY, JSON.stringify(pending)); } catch (e) {} };
+
+  let cloud = null; // يُملأ عند نجاح الاتصال بـ Firestore
+  const store = {
+    add(r) {
+      if (cloud) return cloud.add(r);
+      pending.push(r); items.push(r); savePending(); save(); render();
+    },
+    remove(id) {
+      pending = pending.filter(p => p.id !== id); savePending();
+      items = items.filter(i => i.id !== id); save(); render();
+      if (cloud) cloud.remove(id);
+    },
+    clear() {
+      const ids = items.map(i => i.id);
+      pending = []; savePending();
+      items = []; save(); render();
+      if (cloud) cloud.clear(ids);
+    }
+  };
+
+  const STATUS = {
+    connecting: "⏳ جارٍ الاتصال بالسيرفر...",
+    online: "🟢 متصل — مزامنة مباشرة",
+    offline: "🟠 جارٍ المزامنة / بدون اتصال",
+    local: "⚪ وضع محلي (بدون مزامنة)",
+    denied: "🔴 رُفضت الصلاحيات — راجع قواعد Firestore",
+    noauth: "🔴 فعّل Anonymous في Authentication",
+    domain: "🔴 أضف هذا الدومين في Authorized domains"
+  };
+  // جسر بين هذا السكربت وسكربت Firebase
+  window.bridge = {
+    status(k) { const el = $("syncStatus"); if (el) el.textContent = STATUS[k] || k; },
+    toast: msg => toast(msg),
+    useCloud(api) { cloud = api; },
+    // أول اتصال: ترحيل بيانات هذا الجهاز القديمة (مرة واحدة) إلى قائمة الرفع
+    begin() {
+      if (localStorage.getItem(LKEY)) return;
+      const have = new Set(pending.map(p => p.id));
+      readJson(KEY, []).map(norm).forEach(r => { if (!have.has(r.id)) pending.push(r); });
+      savePending();
+      try { localStorage.setItem(LKEY, "1"); } catch (e) {}
+    },
+    onData(list) {
+      const ids = new Set(list.map(r => r.id));
+      items = list.concat(pending.filter(p => !ids.has(p.id)));
+      save(); render();
+    },
+    pending() { return pending.slice(); },
+    dropPending(id) { pending = pending.filter(p => p.id !== id); savePending(); }
+  };
+
+  let mode = "today";
+  function setMode(m) {
+    mode = m;
+    $("chipToday").classList.toggle("active", m === "today");
+    $("chipAll").classList.toggle("active", m === "all");
+    render();
+  }
+
+  function topOf(arr) {
+    const c = {}; arr.forEach(x => c[x] = (c[x] || 0) + 1);
+    const e = Object.entries(c).sort((a, b) => b[1] - a[1])[0];
+    return e ? e[0] : "—";
+  }
+
+  function render() {
+    const today = dayKey(new Date());
+    const t = items.filter(i => i.date === today);
+    $("sToday").textContent = t.length;
+    $("sTodayDate").textContent = today;
+    $("sReason").textContent = topOf(t.map(i => i.reason));
+    $("sBranch").textContent = topOf(t.map(i => i.branch));
+    $("sTotal").textContent = items.length;
+
+    const q = $("search").value.trim().toLowerCase();
+    const fb = $("fBranch").value, fr = $("fReason").value;
+    const shown = items
+      .filter(i => (mode === "all" || i.date === today) &&
+                   (!fb || i.branch === fb) && (!fr || i.reason === fr) &&
+                   (!q || [i.orderNo, i.phone, i.reason, i.branch, i.notes].join(" ").toLowerCase().includes(q)))
+      .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+
+    $("count").textContent = shown.length + " طلبات";
+    $("list").innerHTML = shown.length ? shown.map(i => `
+      <div class="rec">
+        <div class="rec-top">
+          <span class="ord">#${esc(i.orderNo)}</span>
+          <span class="tag">${esc(i.branch)}</span>
+          ${i.phone ? `<span class="phone">${esc(i.phone)}</span>` : ""}
+        </div>
+        <div class="reason">السبب: <span>${esc(i.reason)}</span></div>
+        ${i.notes ? `<div class="note">ملاحظات: ${esc(i.notes)}</div>` : ""}
+        <div class="rec-foot">
+          <span><i class="fa-regular fa-calendar"></i> ${esc(i.date)}</span>
+          <span><i class="fa-regular fa-clock"></i> ${esc(i.time)}</span>
+          <div class="acts">
+            <button class="act copy" onclick="copyById('${esc(i.id)}')"><i class="fa-regular fa-copy"></i> نسخ</button>
+            <button class="act del" onclick="removeById('${esc(i.id)}')"><i class="fa-regular fa-trash-can"></i> حذف</button>
+          </div>
+        </div>
+      </div>`).join("") : '<div class="empty">لا توجد إلغاءات</div>';
+  }
+
+  // ---- النسخ ----
+  function toast(msg) {
+    const t = $("toast"); t.textContent = msg; t.style.display = "block";
+    setTimeout(() => t.style.display = "none", 2500);
+  }
+  function copyText(r) {
+    const text =
+      "🔻سلسلة مطعم سندريلا\n" +
+      "🏢 الفرع: " + r.branch + "\n" +
+      "📱 الهاتف: " + (r.phone || "") + "\n" +
+      "🔢 رقم الطلب: " + r.orderNo + "\n" +
+      "❌ السبب: " + r.reason;
+    const fallback = () => {
+      const ta = document.createElement("textarea");
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) {}
+      ta.remove(); toast(ok ? "✅ تم نسخ الإلغاء" : "⚠️ تعذر النسخ التلقائي");
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => toast("✅ تم نسخ الإلغاء"), fallback);
+    } else fallback();
+  }
+  function copyById(id) { const r = items.find(x => String(x.id) === String(id)); if (r) copyText(r); }
+
+  function removeById(id) {
+    if (!confirm("حذف هذا السجل؟")) return;
+    store.remove(String(id));
+  }
+  function clearAll() {
+    if (!items.length) return;
+    if (!confirm("سيتم حذف كل البيانات المخزنة نهائياً. هل أنت متأكد؟")) return;
+    store.clear();
+  }
+
+  // ---- إضافة إلغاء ----
+  function setNow() {
+    const d = new Date();
+    $("cDate").value = dayKey(d);
+    $("cTime").value = timeKey(d);
+  }
+  $("addForm").addEventListener("submit", e => {
+    e.preventDefault();
+    let time = $("cTime").value;
+    if (time.length === 5) time += ":00";
+    const r = {
+      id: newId(),
+      orderNo: $("orderNo").value.trim(),
+      phone: $("phone").value.trim(),
+      branch: $("branch").value,
+      reason: $("reason").value,
+      date: $("cDate").value,
+      time: time,
+      notes: $("notes").value.trim()
+    };
+    store.add(r); copyText(r);
+    e.target.reset(); setNow();
+    if (r.date !== dayKey(new Date())) setMode("all"); else render();
+  });
+
+  // ---- التصدير ----
+  function rowsOf(list) {
+    return list.slice().sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).map((i, n) => ({
+      "#": n + 1,
+      "تاريخ الإلغاء": i.date,
+      "وقت الإلغاء": i.time,
+      "رقم الطلب": i.orderNo,
+      "رقم الزبون": i.phone,
+      "الفرع": i.branch,
+      "سبب الإلغاء": i.reason,
+      "ملاحظات": i.notes || ""
+    }));
+  }
+  function downloadCsv(rows, name) {
+    const head = Object.keys(rows[0]);
+    const csv = [head, ...rows.map(r => head.map(h => r[h]))]
+      .map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(",")).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
+    a.download = name; a.click();
+  }
+  async function exportToday() {
+    const d = dayKey(new Date());
+    const list = items.filter(i => i.date === d).sort((a, b) => a.time.localeCompare(b.time));
+    if (!list.length) { alert("لا توجد إلغاءات اليوم"); return; }
+    const name = "cancellations_" + d;
+    if (!window.ExcelJS) { downloadCsv(rowsOf(list), name + ".csv"); return; }
+
+    // أدوات التنسيق
+    const border = { style: "thin", color: { argb: "FFC9CED6" } };
+    const borders = { top: border, left: border, bottom: border, right: border };
+    const fill = argb => ({ type: "pattern", pattern: "solid", fgColor: { argb } });
+    const center = { horizontal: "center", vertical: "middle", wrapText: true };
+    const count = key => {
+      const c = {}; list.forEach(i => c[i[key]] = (c[i[key]] || 0) + 1);
+      return Object.entries(c).sort((a, b) => b[1] - a[1]);
+    };
+    const byBranch = count("branch"), byReason = count("reason");
+
+    const wb = new ExcelJS.Workbook();
+    wb.creator = "سلسلة مطعم سندريلا";
+
+    /* ===== الورقة الأولى: التقرير مقسّم حسب الفرع ===== */
+    const ws = wb.addWorksheet("إلغاءات " + d, {
+      views: [{ rightToLeft: true }],
+      pageSetup: { orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
+    });
+    ws.columns = [{ width: 22 }, { width: 18 }, { width: 14 }, { width: 38 }];
+    const fmtDT = (date, time) => date.split("-").reverse().join("-") + " " + String(time).slice(0, 5);
+
+    ws.mergeCells("A1:D1");
+    Object.assign(ws.getCell("A1"), { value: "سلسلة مطعم سندريلا — تقرير إلغاءات الطلبات", fill: fill("FFB5173A"), alignment: center, font: { bold: true, size: 16, color: { argb: "FFFFFFFF" } } });
+    ws.getRow(1).height = 34;
+
+    ws.mergeCells("A2:B2");
+    ws.mergeCells("C2:D2");
+    Object.assign(ws.getCell("A2"), { value: "تاريخ التقرير: " + d, fill: fill("FFFDE8EC"), alignment: center, font: { bold: true, size: 12 } });
+    Object.assign(ws.getCell("C2"), { value: "إجمالي الإلغاءات: " + list.length, fill: fill("FFFDE8EC"), alignment: center, font: { bold: true, size: 12, color: { argb: "FFB5173A" } } });
+    ws.getRow(2).height = 26;
+
+    let row = 4;
+    byBranch.forEach(([branch, n]) => {
+      // عنوان الفرع
+      ws.mergeCells("A" + row + ":D" + row);
+      Object.assign(ws.getCell("A" + row), { value: "📍 فرع: " + branch.replace(/^فرع\s*/, ""), fill: fill("FFF1F3F6"), alignment: { horizontal: "right", vertical: "middle" }, font: { bold: true, size: 13, color: { argb: "FF1F2937" } } });
+      ws.getRow(row).height = 26; row++;
+
+      // سطر عدد إلغاءات الفرع
+      ws.mergeCells("A" + row + ":D" + row);
+      Object.assign(ws.getCell("A" + row), { value: "إجمالي الإلغاءات: " + n, alignment: { horizontal: "right", vertical: "middle" }, font: { bold: true, size: 11, color: { argb: "FFB5173A" } } });
+      ws.getRow(row).height = 22; row++;
+
+      // رأس الجدول
+      ["التاريخ والوقت", "رقم الهاتف", "رقم الطلب", "السبب"].forEach((h, i) => {
+        const c = ws.getRow(row).getCell(i + 1);
+        c.value = h; c.fill = fill("FF1F2937"); c.border = borders; c.alignment = center;
+        c.font = { bold: true, size: 12, color: { argb: "FFFFFFFF" } };
+      });
+      ws.getRow(row).height = 24; row++;
+
+      // صفوف الفرع
+      list.filter(i => i.branch === branch).forEach((r, k) => {
+        [fmtDT(r.date, r.time), String(r.phone || ""), String(r.orderNo), r.reason].forEach((v, i) => {
+          const c = ws.getRow(row).getCell(i + 1);
+          c.value = v; c.border = borders; c.alignment = center;
+          c.font = { size: 11, bold: i === 2, color: { argb: i === 3 ? "FFB5173A" : "FF1F2937" } };
+          if (i === 1 || i === 2) c.numFmt = "@";
+          if (k % 2 === 1) c.fill = fill("FFF8F9FB");
+        });
+        ws.getRow(row).height = 22; row++;
+      });
+      row++; // سطر فارغ بين الفروع
+    });
+
+    /* ===== الورقة الثانية: ملخص بالأعداد ===== */
+    const ss = wb.addWorksheet("ملخص", { views: [{ rightToLeft: true }] });
+    ss.columns = [{ width: 30 }, { width: 18 }];
+    let r = 1;
+    const block = (title, label, entries) => {
+      ss.mergeCells("A" + r + ":B" + r);
+      Object.assign(ss.getCell("A" + r), { value: title, fill: fill("FFB5173A"), alignment: center, font: { bold: true, size: 13, color: { argb: "FFFFFFFF" } } });
+      ss.getRow(r).height = 26; r++;
+      [label, "عدد الإلغاءات"].forEach((h, i) => {
+        const c = ss.getRow(r).getCell(i + 1);
+        c.value = h; c.fill = fill("FF1F2937"); c.border = borders; c.alignment = center;
+        c.font = { bold: true, color: { argb: "FFFFFFFF" } };
+      });
+      r++;
+      entries.forEach(([k, v], n) => {
+        [k, v].forEach((x, i) => {
+          const c = ss.getRow(r).getCell(i + 1);
+          c.value = x; c.border = borders; c.alignment = center;
+          c.font = { bold: i === 1 };
+          if (n % 2 === 1) c.fill = fill("FFF8F9FB");
+        });
+        r++;
+      });
+      [["الإجمالي", list.length]].forEach(([k, v]) => {
+        [k, v].forEach((x, i) => {
+          const c = ss.getRow(r).getCell(i + 1);
+          c.value = x; c.border = borders; c.alignment = center;
+          c.fill = fill("FFFDE8EC"); c.font = { bold: true, color: { argb: "FFB5173A" } };
+        });
+        r += 2;
+      });
+    };
+    block("عدد الإلغاءات حسب الفرع — " + d, "الفرع", byBranch);
+    block("عدد الإلغاءات حسب السبب — " + d, "سبب الإلغاء", byReason);
+
+    const buf = await wb.xlsx.writeBuffer();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+    a.download = name + ".xlsx";
+    a.click();
+  }
+  function exportAll() {
+    if (!items.length) { alert("لا توجد بيانات"); return; }
+    downloadCsv(rowsOf(items), "cancellations_all.csv");
+  }
+
+  // ---- رمز المدير ----
+  const ADMIN_CODE = "2004";
+  let gateAction = null;
+  function adminGate(fn) {
+    gateAction = fn;
+    $("gateCode").value = ""; $("gateErr").textContent = "";
+    $("gate").classList.add("open");
+    setTimeout(() => $("gateCode").focus(), 50);
+  }
+  function gateClose() { $("gate").classList.remove("open"); gateAction = null; }
+  function gateOk() {
+    if ($("gateCode").value.trim() === ADMIN_CODE) {
+      const fn = gateAction; gateClose(); if (fn) fn();
+    } else {
+      $("gateErr").textContent = "❌ الرمز غير صحيح";
+      $("gateCode").value = ""; $("gateCode").focus();
+    }
+  }
+  $("gateCode").addEventListener("keydown", e => {
+    if (e.key === "Enter") gateOk();
+    if (e.key === "Escape") gateClose();
+  });
+
+  // ---- تثبيت التطبيق (PWA) ----
+  let deferredInstall = null;
+  window.addEventListener("beforeinstallprompt", e => {
+    e.preventDefault(); deferredInstall = e;
+    $("installBtn").style.display = "inline-flex";
+  });
+  window.addEventListener("appinstalled", () => {
+    deferredInstall = null; $("installBtn").style.display = "none";
+    toast("✅ تم تثبيت التطبيق");
+  });
+  async function installApp() {
+    if (!deferredInstall) return;
+    deferredInstall.prompt();
+    await deferredInstall.userChoice;
+    deferredInstall = null; $("installBtn").style.display = "none";
+  }
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  }
+
+  $("search").addEventListener("input", render);
+  $("fBranch").addEventListener("change", render);
+  $("fReason").addEventListener("change", render);
+  setNow();
+  render();
+</script>
+
+<script type="module">
+  // إعدادات مشروع Firebase
+  const firebaseConfig = {
+    apiKey: "AIzaSyB34VZJl85tvJMz5xcvNrfiyivUvld0qeU",
+    authDomain: "cinderella-s-cancellations.firebaseapp.com",
+    projectId: "cinderella-s-cancellations",
+    storageBucket: "cinderella-s-cancellations.firebasestorage.app",
+    messagingSenderId: "62472618993",
+    appId: "1:62472618993:web:714758f98b568f60977a50"
+  };
+  const CDN = "https://www.gstatic.com/firebasejs/13.1.0/";
+  const COLLECTION = "cancellations";
+
+  // الحقول المسموحة فقط (نفس ما تتحقق منه القواعد)
+  const clean = r => ({
+    id: String(r.id),
+    orderNo: String(r.orderNo || "-").slice(0, 40),
+    phone: String(r.phone || "").slice(0, 30),
+    branch: String(r.branch || "غير محدد").slice(0, 60),
+    reason: String(r.reason || "غير معروف").slice(0, 60),
+    date: String(r.date),
+    time: String(r.time),
+    notes: String(r.notes || "").slice(0, 500)
+  });
+
+  (async () => {
+    const bridge = window.bridge;
+    try {
+      const [{ initializeApp }, F, A] = await Promise.all([
+        import(CDN + "firebase-app.js"),
+        import(CDN + "firebase-firestore.js"),
+        import(CDN + "firebase-auth.js")
+      ]);
+      const app = initializeApp(firebaseConfig);
+      const auth = A.getAuth(app);
+      // ذاكرة محلية دائمة: تعمل بدون إنترنت وترفع ما سُجّل عند عودة الاتصال
+      const db = F.initializeFirestore(app, {
+        localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() })
+      });
+
+      await auth.authStateReady();
+      if (!auth.currentUser) await A.signInAnonymously(auth);
+
+      const col = F.collection(db, COLLECTION);
+      const onErr = e => {
+        console.error(e);
+        if (e && e.code === "permission-denied") bridge.status("denied");
+        bridge.toast("⚠️ تعذر الحفظ على السيرفر" + (e && e.code ? " (" + e.code + ")" : ""));
+      };
+
+      bridge.useCloud({
+        add: r => F.setDoc(F.doc(col, String(r.id)), { ...clean(r), createdAt: F.serverTimestamp() }).catch(onErr),
+        remove: id => F.deleteDoc(F.doc(col, String(id))).catch(onErr),
+        clear: ids => {
+          for (let i = 0; i < ids.length; i += 400) {
+            const b = F.writeBatch(db);
+            ids.slice(i, i + 400).forEach(id => b.delete(F.doc(col, String(id))));
+            b.commit().catch(onErr);
+          }
+        }
+      });
+      bridge.begin();
+
+      let first = true;
+      F.onSnapshot(col, { includeMetadataChanges: true }, snap => {
+        const list = snap.docs.map(d => { const x = d.data(); delete x.createdAt; return { ...x, id: d.id }; });
+        bridge.onData(list);
+        bridge.status(snap.metadata.fromCache ? "offline" : "online");
+        if (first) {
+          first = false;
+          // رفع السجلات القديمة / المحلية التي لم تصل للسيرفر بعد
+          const ids = new Set(list.map(r => r.id));
+          bridge.pending().forEach(r => {
+            if (ids.has(r.id)) { bridge.dropPending(r.id); return; }
+            F.setDoc(F.doc(col, r.id), { ...clean(r), createdAt: F.serverTimestamp() })
+              .then(() => bridge.dropPending(r.id)).catch(() => {});
+          });
+        }
+      }, e => {
+        console.error(e);
+        bridge.status(e && e.code === "permission-denied" ? "denied" : "local");
+      });
+    } catch (e) {
+      console.error("Firebase:", e);
+      const c = (e && e.code) || "";
+      bridge.status(/admin-restricted|operation-not-allowed/.test(c) ? "noauth"
+                  : /unauthorized-domain/.test(c) ? "domain" : "local");
+    }
+  })();
+</script>
+</body>
+</html>
