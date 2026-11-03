@@ -98,7 +98,8 @@
   .gate-ico { width: 52px; height: 52px; margin: 0 auto 10px; border-radius: 14px; background: #4a1020; color: #fb7185; display: grid; place-items: center; font-size: 1.3rem; }
   .gate-box h3 { margin: 0 0 4px; }
   .gate-box p { margin: 0 0 14px; color: var(--muted); font-size: .85rem; }
-  .gate-box input { text-align: center; letter-spacing: 8px; font-size: 1.3rem; }
+  .gate-box input[type="password"] { text-align: center; letter-spacing: 8px; font-size: 1.3rem; }
+  .gate-box .row2 { text-align: right; margin-bottom: 6px; }
   .gate-err { color: var(--red); font-size: .82rem; min-height: 20px; margin: 8px 0; }
   .gate-btns { display: flex; gap: 8px; }
   .gate-btns .save { width: auto; flex: 1; }
@@ -120,7 +121,7 @@
       </div>
     </div>
     <div class="actions">
-      <button class="btn green" onclick="adminGate(exportToday)"><i class="fa-solid fa-file-excel"></i> تصدير إلغاءات اليوم (Excel)</button>
+      <button class="btn green" onclick="adminGate(openExport)"><i class="fa-solid fa-file-excel"></i> تصدير التقرير (Excel)</button>
       <button class="btn dark" onclick="adminGate(exportAll)"><i class="fa-solid fa-file-csv"></i> تصدير كل البيانات</button>
       <button class="btn trash" onclick="adminGate(clearAll)" title="حذف كل البيانات"><i class="fa-solid fa-trash-can"></i></button>
       <button class="btn dark" id="installBtn" onclick="installApp()" style="display:none"><i class="fa-solid fa-download"></i> تثبيت التطبيق</button>
@@ -212,6 +213,22 @@
     </div>
   </div>
 </div>
+<div id="expBox" class="gate">
+  <div class="gate-box">
+    <div class="gate-ico" style="background:#0f3d2b;color:#34d399"><i class="fa-solid fa-file-excel"></i></div>
+    <h3>تصدير التقرير</h3>
+    <p>اليوم التشغيلي يبدأ 6 صباحاً ويستمر حتى 6 صباح اليوم التالي</p>
+    <div class="row2">
+      <div><label>من يوم</label><input id="expFrom" type="date"></div>
+      <div><label>إلى يوم</label><input id="expTo" type="date"></div>
+    </div>
+    <div id="expInfo" class="gate-err" style="color:var(--muted)"></div>
+    <div class="gate-btns">
+      <button class="save" onclick="expOk()">تصدير Excel</button>
+      <button class="btn dark" onclick="expClose()">إلغاء</button>
+    </div>
+  </div>
+</div>
 <div id="toast" class="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
@@ -222,6 +239,18 @@
   const dayKey = d => { const x = new Date(d); return x.getFullYear() + "-" + p2(x.getMonth() + 1) + "-" + p2(x.getDate()); };
   const timeKey = d => { const x = new Date(d); return p2(x.getHours()) + ":" + p2(x.getMinutes()) + ":" + p2(x.getSeconds()); };
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+  // اليوم التشغيلي: ينتهي الساعة 06:00 صباحاً (إلغاء قبل 06:00 يُحسب على اليوم السابق)
+  const CUTOFF_HOUR = 6;
+  const bizOf = r => {
+    const t = String(r.time || "00:00:00");
+    if (t.slice(0, 2) < p2(CUTOFF_HOUR)) {
+      const [y, m, d] = String(r.date).split("-").map(Number);
+      return dayKey(new Date(y, m - 1, d - 1));
+    }
+    return r.date;
+  };
+  const bizToday = () => { const n = new Date(); return bizOf({ date: dayKey(n), time: timeKey(n) }); };
 
   const BRANCHES = ["فرع البنوك","فرع الشعب","فرع الغدير","فرع الحرية","فرع غزالية","فرع البعيثة","فرع البياع","فرع المدائن","فرع حي العامل","فرع حي الجهاد","فرع بسماية","فرع الدورة","فرع الأعظمية"];
   const REASONS = ["استلام من الفرع","السعر","الفرع مغلق","أخرى","تأخير","تحويل","تعذر الاتصال","تعذر الاستلام","تعذر التوصيل","تعذر الوصول","تغيير رأي العميل","خارج نطاق التوصيل","خطأ إداري أو تقني","صنف غير متوفر","طلب مكرر","طلب من مكان آخر","عنوان خاطئ","غير معروف","مشكلة بالطلب","مشكلة الدفع"];
@@ -279,11 +308,13 @@
     local: "⚪ وضع محلي (بدون مزامنة)",
     denied: "🔴 رُفضت الصلاحيات — راجع قواعد Firestore",
     noauth: "🔴 فعّل Anonymous في Authentication",
-    domain: "🔴 أضف هذا الدومين في Authorized domains"
+    domain: "🔴 أضف هذا الدومين في Authorized domains",
+    noconfig: "🔴 فعّل Authentication في Firebase (زر Get started)",
+    file: "⚪ افتح رابط الموقع على الإنترنت، لا الملف من الجهاز"
   };
   // جسر بين هذا السكربت وسكربت Firebase
   window.bridge = {
-    status(k) { const el = $("syncStatus"); if (el) el.textContent = STATUS[k] || k; },
+    status(k, d) { const el = $("syncStatus"); if (el) el.textContent = (STATUS[k] || k) + (d ? " [" + d + "]" : ""); },
     toast: msg => toast(msg),
     useCloud(api) { cloud = api; },
     // أول اتصال: ترحيل بيانات هذا الجهاز القديمة (مرة واحدة) إلى قائمة الرفع
@@ -318,10 +349,10 @@
   }
 
   function render() {
-    const today = dayKey(new Date());
-    const t = items.filter(i => i.date === today);
+    const today = bizToday();
+    const t = items.filter(i => bizOf(i) === today);
     $("sToday").textContent = t.length;
-    $("sTodayDate").textContent = today;
+    $("sTodayDate").textContent = today + " • حتى 6 ص";
     $("sReason").textContent = topOf(t.map(i => i.reason));
     $("sBranch").textContent = topOf(t.map(i => i.branch));
     $("sTotal").textContent = items.length;
@@ -329,7 +360,7 @@
     const q = $("search").value.trim().toLowerCase();
     const fb = $("fBranch").value, fr = $("fReason").value;
     const shown = items
-      .filter(i => (mode === "all" || i.date === today) &&
+      .filter(i => (mode === "all" || bizOf(i) === today) &&
                    (!fb || i.branch === fb) && (!fr || i.reason === fr) &&
                    (!q || [i.orderNo, i.phone, i.reason, i.branch, i.notes].join(" ").toLowerCase().includes(q)))
       .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
@@ -412,7 +443,7 @@
     };
     store.add(r); copyText(r);
     e.target.reset(); setNow();
-    if (r.date !== dayKey(new Date())) setMode("all"); else render();
+    if (bizOf(r) !== bizToday()) setMode("all"); else render();
   });
 
   // ---- التصدير ----
@@ -436,11 +467,13 @@
     a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
     a.download = name; a.click();
   }
-  async function exportToday() {
-    const d = dayKey(new Date());
-    const list = items.filter(i => i.date === d).sort((a, b) => a.time.localeCompare(b.time));
-    if (!list.length) { alert("لا توجد إلغاءات اليوم"); return; }
-    const name = "cancellations_" + d;
+  async function exportRange(from, to) {
+    const d = from === to ? from : from + " إلى " + to;
+    const list = items
+      .filter(i => { const b = bizOf(i); return b >= from && b <= to; })
+      .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+    if (!list.length) { alert("لا توجد إلغاءات في الفترة المحددة"); return; }
+    const name = "cancellations_" + (from === to ? from : from + "_to_" + to);
     if (!window.ExcelJS) { downloadCsv(rowsOf(list), name + ".csv"); return; }
 
     // أدوات التنسيق
@@ -458,7 +491,7 @@
     wb.creator = "سلسلة مطعم سندريلا";
 
     /* ===== الورقة الأولى: التقرير مقسّم حسب الفرع ===== */
-    const ws = wb.addWorksheet("إلغاءات " + d, {
+    const ws = wb.addWorksheet("الإلغاءات", {
       views: [{ rightToLeft: true }],
       pageSetup: { orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
     });
@@ -474,6 +507,9 @@
     Object.assign(ws.getCell("A2"), { value: "تاريخ التقرير: " + d, fill: fill("FFFDE8EC"), alignment: center, font: { bold: true, size: 12 } });
     Object.assign(ws.getCell("C2"), { value: "إجمالي الإلغاءات: " + list.length, fill: fill("FFFDE8EC"), alignment: center, font: { bold: true, size: 12, color: { argb: "FFB5173A" } } });
     ws.getRow(2).height = 26;
+
+    ws.mergeCells("A3:D3");
+    Object.assign(ws.getCell("A3"), { value: "اليوم التشغيلي: من الساعة 06:00 صباحاً حتى 06:00 صباح اليوم التالي", alignment: center, font: { size: 10, italic: true, color: { argb: "FF6B7280" } } });
 
     let row = 4;
     byBranch.forEach(([branch, n]) => {
@@ -555,6 +591,28 @@
     downloadCsv(rowsOf(items), "cancellations_all.csv");
   }
 
+  // ---- نافذة اختيار فترة التقرير ----
+  function openExport() {
+    const t = bizToday();
+    $("expFrom").value = t; $("expTo").value = t;
+    updateExpInfo();
+    $("expBox").classList.add("open");
+  }
+  function expClose() { $("expBox").classList.remove("open"); }
+  function updateExpInfo() {
+    let f = $("expFrom").value, t = $("expTo").value;
+    if (!f || !t) { $("expInfo").textContent = ""; return; }
+    if (f > t) [f, t] = [t, f];
+    const n = items.filter(i => { const b = bizOf(i); return b >= f && b <= t; }).length;
+    $("expInfo").textContent = "عدد الإلغاءات في هذه الفترة: " + n;
+  }
+  function expOk() {
+    let f = $("expFrom").value, t = $("expTo").value;
+    if (!f || !t) { alert("اختر التاريخين"); return; }
+    if (f > t) [f, t] = [t, f];
+    expClose(); exportRange(f, t);
+  }
+
   // ---- رمز المدير ----
   const ADMIN_CODE = "2004";
   let gateAction = null;
@@ -598,6 +656,8 @@
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
 
+  $("expFrom").addEventListener("change", updateExpInfo);
+  $("expTo").addEventListener("change", updateExpInfo);
   $("search").addEventListener("input", render);
   $("fBranch").addEventListener("change", render);
   $("fReason").addEventListener("change", render);
@@ -685,13 +745,15 @@
         }
       }, e => {
         console.error(e);
-        bridge.status(e && e.code === "permission-denied" ? "denied" : "local");
+        bridge.status(e && e.code === "permission-denied" ? "denied" : "local", e && e.code);
       });
     } catch (e) {
       console.error("Firebase:", e);
-      const c = (e && e.code) || "";
-      bridge.status(/admin-restricted|operation-not-allowed/.test(c) ? "noauth"
-                  : /unauthorized-domain/.test(c) ? "domain" : "local");
+      const c = String((e && (e.code || e.message)) || "");
+      bridge.status(location.protocol === "file:" ? "file"
+                  : /admin-restricted|operation-not-allowed/.test(c) ? "noauth"
+                  : /unauthorized-domain/.test(c) ? "domain"
+                  : /configuration-not-found/.test(c) ? "noconfig" : "local", c.slice(0, 70));
     }
   })();
 </script>
